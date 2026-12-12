@@ -3,9 +3,13 @@
 
 ## Purpose
 
-Generates 4x4 code cards for the board game "Codenames Duet" on two sides of a DIN A4 landscape sheet, each measuring 74.25 mm x 52.5 mm. With these you will be able to generate for code card variations for your existing Codenames Duet game, or you could play other variants of the Codenames game (classic, undercover, pictures) in the collaborative Duet mode.
+Generates 4x4 code cards for the board game "Codenames Duet" on two sides of a DIN A4 landscape sheet, each measuring 74.25 mm x 52.5 mm.
 
-Each card prints its seed + hex index (0-F), so you can a) check that front- and back-sides of a card pair up correctly and b) are able to re-create the exact same card set (see below).
+With these you will be able to generate new code card variations for your existing Codenames Duet game, or you could play other variants of the Codenames game series (classic, undercover, pictures) in the collaborative Duet mode.
+
+Each card shows its hex random seed+index (0-F), so you can
+a) check that front- and back-sides of a card pair up correctly and
+b) are able to re-create the exact same card set (see below).
 
 ## Usage
 
@@ -13,8 +17,17 @@ Open in a browser to generate 16 double-sided Codenames Duet key cards (front + 
 
 Optionally pass a querystring `?number=<hex>` (up to 8 hex digits, e.g. ?number=3FA90C7E) to (re-) create a specific deterministic card set; otherwise a random 8-digit hex seed is chosen.
 
-Print at 100% scale (A4 landscape, background graphics on), flip sheet along the short edge
-(left <-> right) for manual duplex page 2, then cut along the crop marks (6 straight cuts).
+Print at 100% scale (A4 landscape, background graphics on), using one of the following methods:
+* **automatic duplex** (if you can (bind on short side)
+* **print on two sheets and glue** them together (flip on short side)
+* **manual duplex** – print both pages on the same paper sheet:
+  * mark one corner of the next paper sheet in your printer'S tray so you know
+  * print page 1 only
+  * orient that paper sheet so the marked corner is at the same place again
+  * flip sheet along the short edge (left <-> right)
+  * re-insert the exact same paper sheet in the paper tray
+  * carefully align the sheet as straight as possible
+Cut the finished print along the crop marks (6 straight cuts).
 
 ## Rules
 
