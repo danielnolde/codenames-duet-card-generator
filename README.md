@@ -1,0 +1,34 @@
+
+# Codenames Duet Key Card Generator
+
+## Purpose
+
+Generates 4x4 code cards for the board game "Codenames Duet" on two sides of a DIN A4 landscape sheet, each measuring 74.25 mm x 52.5 mm. With these you will be able to generate for code card variations for your existing Codenames Duet game, or you could play other variants of the Codenames game (classic, undercover, pictures) in the collaborative Duet mode.
+
+Each card prints its seed + hex index (0-F), so you can a) check that front- and back-sides of a card pair up correctly and b) are able to re-create the exact same card set (see below).
+
+## Usage
+
+Open in a browser to generate 16 double-sided Codenames Duet key cards (front + back pages).
+
+Optionally pass a querystring `?number=<hex>` (up to 8 hex digits, e.g. ?number=3FA90C7E) to (re-) create a specific deterministic card set; otherwise a random 8-digit hex seed is chosen.
+
+Print at 100% scale (A4 landscape, background graphics on), flip sheet along the short edge
+(left <-> right) for manual duplex page 2, then cut along the crop marks (6 straight cuts).
+
+## Rules
+
+The following rules are applied by the generator:
+
+- 5x5 = 25 cells total
+- Green Agents (15 unique across both sides, 9 per side):
+  - 3 are Green on both sides (overlap)
+  - 6 per side are exclusive (5 are Neutral and 1 is Assassin on the other side)
+- Assassins / Black (3 per side):
+  - 1 is Green on the other side
+  - 1 is Neutral on the other side
+  - 1 is Assassin on both sides
+- Neutral Bystanders / Beige (13 per side, 7 Neutral on both sides)
+- Orientation: Players sit opposite each other across the table while the card
+  stands upright between them, so Back's upright view is rotated 180 deg vs. Front.
+
