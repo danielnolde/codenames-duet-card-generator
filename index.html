@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <title>Codenames Duett – Codekarten</title>
+  <style>
+    @page {
+      size: A4 landscape;
+      margin: 0;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #ffffff;
+      font-family: "Liberation Sans", "Nimbus Sans", Arial, Helvetica, system-ui, sans-serif;
+    }
+
+    .sheet {
+      position: relative;
+      width: 297mm;
+      height: 210mm;
+      background: #ffffff;
+      overflow: hidden;
+    }
+
+    @media screen {
+      body {
+        background: #e2e4e8;
+        padding: 12mm 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10mm;
+      }
+
+      .sheet {
+        box-shadow: 0 2mm 8mm rgba(0, 0, 0, 0.18);
+      }
+    }
+
+    @media print {
+      html, body {
+        width: 297mm;
+        background: #ffffff;
+      }
+
+      .sheet {
+        height: 209.8mm;
+        box-shadow: none;
+        break-after: page;
+        page-break-after: always;
+      }
+
+      .sheet:last-child {
+        break-after: auto;
+        page-break-after: auto;
+      }
+    }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 74.25mm);
+      grid-template-rows: repeat(4, 52.5mm);
+      width: 297mm;
+      height: 210mm;
+    }
+
+    .card {
+      position: relative;
+      width: 74.25mm;
+      height: 52.5mm;
+      background: #ffffff;
+      /* 5 cells + 2 padding units + 4 * 1mm gaps = 74.25mm x 52.5mm */
+      padding: calc((52.5mm - 4mm) / 7) calc((74.25mm - 4mm) / 7);
+    }
+
+    .card-header {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      height: calc((52.5mm - 4mm) / 7);
+      pointer-events: none;
+    }
+
+    .card-top-arrow {
+      position: absolute;
+      left: 50%;
+      bottom: 0.6mm;
+      transform: translateX(-50%);
+      width: 3.2mm;
+      height: 1.8mm;
+      display: block;
+    }
+
+    .card-footer {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: calc((52.5mm - 4mm) / 7);
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding-top: 1.0mm;
+      pointer-events: none;
+    }
+
+    .card-number {
+      font-size: 8pt;
+      line-height: 1;
+      color: #aaaaaa;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+    }
+
+    .card-grid {
+      width: 100%;
+      height: 100%;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      grid-template-rows: repeat(5, 1fr);
+      gap: 1mm;
+    }
+
+    .cell {
+      border-radius: 1.2mm;
+      border-width: 0.35mm;
+      border-style: solid;
+    }
+
+    .cell-G {
+      background: linear-gradient(160deg, #1ea84f 0%, #0e7c36 100%);
+      border-color: #085925;
+    }
+
+    .cell-N {
+      background: linear-gradient(160deg, #eadab0 0%, #d5be87 100%);
+      border-color: #ad945d;
+    }
+
+    .cell-A {
+      background: linear-gradient(160deg, #323232 0%, #101010 100%);
+      border-color: #000000;
+    }
+
+    .crop-marks {
+      position: absolute;
+      inset: 0;
+      width: 297mm;
+      height: 210mm;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <script>
+    (function () {
+      "use strict";
+
+      // Exact Codenames Duet 25-cell joint distribution:
+      // Side A: 9 Green (3 shared + 5 neutral-on-B + 1 assassin-on-B), 3 Assassin, 13 Neutral
+      // Side B: 9 Green (3 shared + 5 neutral-on-A + 1 assassin-on-A), 3 Assassin, 13 Neutral
+      // Distinct Green across both sides: 3 + 5 + 1 + 5 + 1 = 15
+      const BASE_PAIRS = [
+        ["G", "G"], ["G", "G"], ["G", "G"],
+        ["G", "N"], ["G", "N"], ["G", "N"], ["G", "N"], ["G", "N"],
+        ["G", "A"],
+        ["N", "G"], ["N", "G"], ["N", "G"], ["N", "G"], ["N", "G"],
+        ["N", "A"],
+        ["A", "G"],
+        ["A", "N"],
+        ["A", "A"],
+        ["N", "N"], ["N", "N"], ["N", "N"], ["N", "N"], ["N", "N"], ["N", "N"], ["N", "N"]
+      ];
+
+      function resolveBaseHex() {
+        const params = new URLSearchParams(window.location.search);
+        const raw = params.get("number");
+        if (raw !== null) {
+          const cleaned = raw.replace(/[\s-]+/g, "").toUpperCase();
+          if (/^[0-9A-F]{1,8}$/.test(cleaned)) {
+            return cleaned.padStart(8, "0");
+          }
+        }
+        const buf = new Uint32Array(1);
+        window.crypto.getRandomValues(buf);
+        return buf[0].toString(16).toUpperCase().padStart(8, "0");
+      }
+
+      function formatCardNumber(baseHex, cardDigit) {
+        const pairs = baseHex.match(/.{2}/g).join(" ");
+        return pairs + " - " + cardDigit;
+      }
+
+      // SplitMix64 PRNG seeded deterministically from the 9-hex-digit card seed
+      function createRng(hexSeed) {
+        let state = BigInt("0x" + hexSeed);
+        const MASK64 = 0xFFFFFFFFFFFFFFFFn;
+        return function nextUint32() {
+          state = (state + 0x9E3779B97F4A7C15n) & MASK64;
+          let z = state;
+          z = ((z ^ (z >> 30n)) * 0xBF58476D1CE4E5B9n) & MASK64;
+          z = ((z ^ (z >> 27n)) * 0x94D049BB133111EBn) & MASK64;
+          z = z ^ (z >> 31n);
+          return Number(z & 0xFFFFFFFFn);
+        };
+      }
+
+      function generateCard(baseHex, cardIndex) {
+        const cardDigit = cardIndex.toString(16).toUpperCase();
+        const rng = createRng(baseHex + cardDigit);
+        const pairs = BASE_PAIRS.slice();
+
+        // Fisher-Yates shuffle
+        for (let i = pairs.length - 1; i > 0; i--) {
+          // Rejection sampling to avoid modulo bias
+          const range = i + 1;
+          const limit = 0x100000000 - (0x100000000 % range);
+          let r;
+          do {
+            r = rng();
+          } while (r >= limit);
+          const j = r % range;
+          const tmp = pairs[i];
+          pairs[i] = pairs[j];
+          pairs[j] = tmp;
+        }
+
+        // Front (Player A): row r = 0..4, col c = 0..4
+        // Back (Player B sitting opposite): upright view rotated 180 deg -> (4 - r, 4 - c)
+        const front = new Array(25);
+        const back = new Array(25);
+        for (let r = 0; r < 5; r++) {
+          for (let c = 0; c < 5; c++) {
+            const idxA = r * 5 + c;
+            const idxB = (4 - r) * 5 + (4 - c);
+            front[idxA] = pairs[idxA][0];
+            back[idxB] = pairs[idxA][1];
+          }
+        }
+
+        return {
+          label: formatCardNumber(baseHex, cardDigit),
+          front,
+          back
+        };
+      }
+
+      function createTopArrowSvg() {
+        const ns = "http://www.w3.org/2000/svg";
+        const svg = document.createElementNS(ns, "svg");
+        svg.setAttribute("class", "card-top-arrow");
+        svg.setAttribute("viewBox", "0 0 12 7");
+        svg.setAttribute("aria-hidden", "true");
+
+        const poly = document.createElementNS(ns, "polyline");
+        poly.setAttribute("points", "1.5,5.5 6,1.5 10.5,5.5");
+        poly.setAttribute("fill", "none");
+        poly.setAttribute("stroke", "#808080");
+        poly.setAttribute("stroke-width", "1.5");
+        poly.setAttribute("stroke-linecap", "round");
+        poly.setAttribute("stroke-linejoin", "round");
+
+        svg.appendChild(poly);
+        return svg;
+      }
+
+      function createCardElement(label, cells) {
+        const card = document.createElement("div");
+        card.className = "card";
+
+        const header = document.createElement("div");
+        header.className = "card-header";
+        header.appendChild(createTopArrowSvg());
+
+        const grid = document.createElement("div");
+        grid.className = "card-grid";
+
+        for (let i = 0; i < 25; i++) {
+          const cell = document.createElement("div");
+          cell.className = "cell cell-" + cells[i];
+          grid.appendChild(cell);
+        }
+
+        const footer = document.createElement("div");
+        footer.className = "card-footer";
+
+        const num = document.createElement("span");
+        num.className = "card-number";
+        num.textContent = label;
+        footer.appendChild(num);
+
+        card.appendChild(header);
+        card.appendChild(grid);
+        card.appendChild(footer);
+        return card;
+      }
+
+      function createCropMarksSvg() {
+        const ns = "http://www.w3.org/2000/svg";
+        const svg = document.createElementNS(ns, "svg");
+        svg.setAttribute("class", "crop-marks");
+        svg.setAttribute("viewBox", "0 0 297 210");
+        svg.setAttribute("aria-hidden", "true");
+
+        const xs = [74.25, 148.5, 222.75];
+        const ys = [52.5, 105, 157.5];
+        const arm = 3;
+        const edgeTick = 6;
+        const paths = [];
+
+        // Internal 3x3 intersection crosshairs
+        for (const x of xs) {
+          for (const y of ys) {
+            paths.push(`M ${x - arm} ${y} H ${x + arm}`);
+            paths.push(`M ${x} ${y - arm} V ${y + arm}`);
+          }
+        }
+
+        // Outer edge inward ticks along cut lines
+        for (const x of xs) {
+          paths.push(`M ${x} 0 V ${edgeTick}`);
+          paths.push(`M ${x} ${210 - edgeTick} V 210`);
+        }
+        for (const y of ys) {
+          paths.push(`M 0 ${y} H ${edgeTick}`);
+          paths.push(`M ${297 - edgeTick} ${y} H 297`);
+        }
+
+        const path = document.createElementNS(ns, "path");
+        path.setAttribute("d", paths.join(" "));
+        path.setAttribute("fill", "none");
+        path.setAttribute("stroke", "#aaaaaa");
+        path.setAttribute("stroke-width", "0.2");
+
+        svg.appendChild(path);
+        return svg;
+      }
+
+      function buildSheet(cards, isBack) {
+        const sheet = document.createElement("section");
+        sheet.className = "sheet";
+
+        const grid = document.createElement("div");
+        grid.className = "cards-grid";
+
+        for (let row = 0; row < 4; row++) {
+          for (let col = 0; col < 4; col++) {
+            // Manual duplex flipped along short edge (left <-> right)
+            const sourceCol = isBack ? 3 - col : col;
+            const card = cards[row * 4 + sourceCol];
+            const cells = isBack ? card.back : card.front;
+            grid.appendChild(createCardElement(card.label, cells));
+          }
+        }
+
+        sheet.appendChild(grid);
+        sheet.appendChild(createCropMarksSvg());
+        return sheet;
+      }
+
+      const baseHex = resolveBaseHex();
+      document.title = "Codenames Duett – " + baseHex.match(/.{2}/g).join(" ");
+
+      const cards = [];
+      for (let i = 0; i < 16; i++) {
+        cards.push(generateCard(baseHex, i));
+      }
+
+      const frag = document.createDocumentFragment();
+      frag.appendChild(buildSheet(cards, false));
+      frag.appendChild(buildSheet(cards, true));
+      document.body.appendChild(frag);
+    })();
+  </script>
+</body>
+</html>
