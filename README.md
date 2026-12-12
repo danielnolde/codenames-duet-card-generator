@@ -3,9 +3,9 @@
 
 ## Purpose
 
-Generates 4x4 code cards for the board game "Codenames Duet" on two sides of a DIN A4 landscape sheet, each measuring 74.25 mm x 52.5 mm.
+Generates 4x4 key cards for the board game "Codenames Duet" on two sides of a DIN A4 landscape sheet, each measuring 74.25 mm x 52.5 mm.
 
-With these you will be able to generate new code card variations for your existing Codenames Duet game, or you could play other variants of the Codenames game series (classic, undercover, pictures) in the collaborative Duet mode.
+With these you will be able to generate new key card variations for your existing Codenames Duet game, or you could play other variants of the Codenames game series (classic, undercover, pictures) in the collaborative Duet mode.
 
 Each card shows its hex random seed+index (0-F), so you can
 a) check that front- and back-sides of a card pair up correctly and
