@@ -41,11 +41,23 @@
     @media screen {
       body {
         background: #e2e4e8;
-        padding: 12mm 0;
+        padding: 8mm 0 12mm;
         display: flex;
         flex-direction: column;
         align-items: center;
         gap: 10mm;
+      }
+
+      .doc-link,
+      .doc-link:visited {
+        font-size: 10pt;
+        color: #808080;
+        text-decoration: underline;
+        text-underline-offset: 2px;
+      }
+
+      .doc-link:hover {
+        color: #555555;
       }
 
       .sheet {
@@ -57,6 +69,10 @@
       html, body {
         width: 297mm;
         background: #ffffff;
+      }
+
+      .doc-link {
+        display: none;
       }
 
       .sheet {
@@ -170,6 +186,7 @@
   </style>
 </head>
 <body>
+  <a class="doc-link" href="https://github.com/danielnolde/codenames-duet-card-generator" target="_blank" rel="noopener noreferrer">Documentation and printing instructions</a>
   <script>
     (function () {
       "use strict";
@@ -386,7 +403,7 @@
       }
 
       const baseHex = resolveBaseHex();
-      document.title = "Codenames Duett – " + baseHex.match(/.{2}/g).join(" ");
+      document.title = "Codenames Duet Key Cards " + baseHex.match(/.{2}/g).join(" ");
 
       const cards = [];
       for (let i = 0; i < 16; i++) {
