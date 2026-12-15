@@ -13,7 +13,9 @@ b) are able to re-create the exact same card set (see below).
 
 ## Usage
 
-Open in a browser to generate 16 double-sided Codenames Duet key cards (front + back pages).
+Open in a browser to generate 16 double-sided Codenames Duet key cards (front + back pages), e.g.:
+
+https://danielnolde.github.io/codenames-duet-card-generator
 
 Optionally pass a querystring `?number=<hex>` (up to 8 hex digits, e.g. ?number=3FA90C7E) to (re-) create a specific deterministic card set; otherwise a random 8-digit hex seed is chosen.
 
