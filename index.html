@@ -2,8 +2,8 @@
 <!--
   Codenames Duet Key Card Generator (4x4 cards on A4 landscape, 74.25 mm x 52.5 mm each)
   Usage: Open in a browser to generate 16 double-sided Codenames Duet key cards (front + back pages).
-  Pass ?number=<hex> (up to 8 hex digits, e.g. ?number=3FA90C7E) for a deterministic card set;
-  otherwise a random 8-digit hex seed is chosen. Each card prints its seed + hex index (0-F).
+  Pass ?number=<hex> (up to 8 hex digits, e.g. ?number=3FA90C7E) for a deterministic card set
+  and optional ?color=<hex> (e.g. ?color=1B6EC2) for the agent color; otherwise a random seed is chosen.
   Print at 100% scale (A4 landscape, background graphics on), flip sheet along the short edge
   (left <-> right) for manual duplex page 2, then cut along the crop marks (6 straight cuts).
 -->
@@ -12,6 +12,10 @@
   <meta charset="UTF-8">
   <title>Codenames Duet Key Card Generator</title>
   <style>
+    :root {
+      --agent-color: #169242;
+    }
+
     @page {
       size: A4 landscape;
       margin: 0;
@@ -45,7 +49,7 @@
         display: flex;
         flex-direction: column;
         align-items: center;
-        gap: 10mm;
+        gap: 6mm;
       }
 
       .doc-link,
@@ -60,6 +64,103 @@
         color: #555555;
       }
 
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 3mm 6mm;
+        max-width: min(297mm, calc(100vw - 16mm));
+        padding: 3mm 5mm;
+        background: #ffffff;
+        border-radius: 2mm;
+        box-shadow: 0 1mm 4mm rgba(0, 0, 0, 0.12);
+        font-size: 9.5pt;
+        color: #333333;
+      }
+
+      .control-group {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 2mm;
+      }
+
+      .control-label {
+        color: #555555;
+        font-weight: 600;
+      }
+
+      .color-preset {
+        display: inline-flex;
+        align-items: center;
+        gap: 1.5mm;
+        padding: 1mm 2.2mm;
+        border: 1px solid #cccccc;
+        border-radius: 1.2mm;
+        background: #f8f9fa;
+        color: #222222;
+        font: inherit;
+        font-size: 9pt;
+        cursor: pointer;
+      }
+
+      .color-preset:hover {
+        border-color: #888888;
+        background: #ffffff;
+      }
+
+      .color-preset.is-active {
+        border-color: #222222;
+        background: #eef1f4;
+        box-shadow: inset 0 0 0 1px #222222;
+      }
+
+      .color-swatch {
+        width: 3.4mm;
+        height: 3.4mm;
+        border-radius: 0.7mm;
+        border: 1px solid rgba(0, 0, 0, 0.38);
+        background-image: linear-gradient(160deg, rgba(255, 255, 255, 0.14) 0%, rgba(0, 0, 0, 0.22) 100%);
+        background-origin: border-box;
+      }
+
+      .control-input {
+        padding: 1mm 2mm;
+        border: 1px solid #cccccc;
+        border-radius: 1.2mm;
+        font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+        font-size: 9pt;
+        color: #222222;
+        background: #ffffff;
+      }
+
+      .control-input:focus {
+        outline: 2px solid #555555;
+        outline-offset: -1px;
+      }
+
+      .control-input.is-invalid {
+        border-color: #c92a2a;
+        outline-color: #c92a2a;
+      }
+
+      #color-input {
+        width: 9.5ch;
+      }
+
+      #seed-input {
+        width: 14ch;
+      }
+
+      #sheets {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10mm;
+        margin-top: 2mm;
+      }
+
       .sheet {
         box-shadow: 0 2mm 8mm rgba(0, 0, 0, 0.18);
       }
@@ -71,8 +172,15 @@
         background: #ffffff;
       }
 
-      .doc-link {
+      .doc-link,
+      .controls {
         display: none;
+      }
+
+      #sheets {
+        display: block;
+        margin: 0;
+        padding: 0;
       }
 
       .sheet {
@@ -137,13 +245,23 @@
       pointer-events: none;
     }
 
-    .card-number {
+    .card-number,
+    .card-number:visited {
+      pointer-events: auto;
       font-size: 8pt;
       line-height: 1;
       color: #aaaaaa;
       font-variant-numeric: tabular-nums;
       letter-spacing: 0.01em;
       white-space: nowrap;
+      text-decoration: none;
+    }
+
+    @media screen {
+      .card-number:hover {
+        color: #666666;
+        text-decoration: underline;
+      }
     }
 
     .card-grid {
@@ -157,23 +275,21 @@
 
     .cell {
       border-radius: 1.2mm;
-      border-width: 0.35mm;
-      border-style: solid;
+      border: 0.35mm solid rgba(0, 0, 0, 0.38);
+      background-image: linear-gradient(160deg, rgba(255, 255, 255, 0.14) 0%, rgba(0, 0, 0, 0.22) 100%);
+      background-origin: border-box;
     }
 
     .cell-G {
-      background: linear-gradient(160deg, #1ea84f 0%, #0e7c36 100%);
-      border-color: #085925;
+      background-color: var(--agent-color);
     }
 
     .cell-N {
-      background: linear-gradient(160deg, #eadab0 0%, #d5be87 100%);
-      border-color: #ad945d;
+      background-color: #dfcc9c;
     }
 
     .cell-A {
-      background: linear-gradient(160deg, #323232 0%, #101010 100%);
-      border-color: #000000;
+      background-color: #1a1a1a;
     }
 
     .crop-marks {
@@ -187,6 +303,25 @@
 </head>
 <body>
   <a class="doc-link" href="https://github.com/danielnolde/codenames-duet-card-generator" target="_blank" rel="noopener noreferrer">Documentation and printing instructions</a>
+  <div class="controls" aria-label="Generator-Einstellungen">
+    <div class="control-group" role="group" aria-label="Farbwähler">
+      <span class="control-label">Color:</span>
+      <button type="button" class="color-preset" data-color="#169242">
+        <span class="color-swatch" style="background-color: #169242;"></span></button>
+      <button type="button" class="color-preset" data-color="#1B6EC2">
+        <span class="color-swatch" style="background-color: #1B6EC2;"></span></button>
+      <button type="button" class="color-preset" data-color="#CC332B">
+        <span class="color-swatch" style="background-color: #CC332B;"></span></button>
+      <button type="button" class="color-preset" data-color="#7E2DA8">
+        <span class="color-swatch" style="background-color: #7E2DA8;"></span></button>
+      <input id="color-input" class="control-input" type="text" maxlength="16" spellcheck="false" autocomplete="off" aria-label="RGB">
+    </div>
+    <div class="control-group">
+      <label class="control-label" for="seed-input">Seed:</label>
+      <input id="seed-input" class="control-input" type="text" maxlength="16" spellcheck="false" autocomplete="off" placeholder="????????">
+    </div>
+  </div>
+  <main id="sheets"></main>
   <script>
     (function () {
       "use strict";
@@ -216,18 +351,45 @@
         ["N", "N"], ["N", "N"], ["N", "N"], ["N", "N"], ["N", "N"], ["N", "N"], ["N", "N"]
       ];
 
-      function resolveBaseHex() {
-        const params = new URLSearchParams(window.location.search);
-        const raw = params.get("number");
-        if (raw !== null) {
-          const cleaned = raw.replace(/[\s-]+/g, "").toUpperCase();
-          if (/^[0-9A-F]{1,8}$/.test(cleaned)) {
-            return cleaned.padStart(8, "0");
-          }
+      const DEFAULT_COLOR = "#169242";
+
+      function parseHexColor(raw) {
+        if (typeof raw !== "string") return null;
+        const cleaned = raw.trim().replace(/^#/, "").toUpperCase();
+        if (/^[0-9A-F]{3}$/.test(cleaned)) {
+          return "#" + cleaned.split("").map((ch) => ch + ch).join("");
         }
+        if (/^[0-9A-F]{6}$/.test(cleaned)) {
+          return "#" + cleaned;
+        }
+        return null;
+      }
+
+      function parseSeedInput(raw) {
+        if (typeof raw !== "string") return null;
+        const cleaned = raw.replace(/[\s-]+/g, "").toUpperCase();
+        if (/^[0-9A-F]{1,8}$/.test(cleaned)) {
+          return cleaned.padStart(8, "0");
+        }
+        return null;
+      }
+
+      function randomBaseHex() {
         const buf = new Uint32Array(1);
         window.crypto.getRandomValues(buf);
         return buf[0].toString(16).toUpperCase().padStart(8, "0");
+      }
+
+      function buildParamSearch(baseHex, colorHex) {
+        const params = new URLSearchParams();
+        if (baseHex) {
+          params.set("number", baseHex);
+        }
+        if (colorHex && colorHex !== DEFAULT_COLOR) {
+          params.set("color", colorHex.slice(1));
+        }
+        const query = params.toString();
+        return query ? "?" + query : "";
       }
 
       function formatCardNumber(baseHex, cardDigit) {
@@ -308,7 +470,7 @@
         return svg;
       }
 
-      function createCardElement(label, cells) {
+      function createCardElement(label, href, cells) {
         const card = document.createElement("div");
         card.className = "card";
 
@@ -328,8 +490,9 @@
         const footer = document.createElement("div");
         footer.className = "card-footer";
 
-        const num = document.createElement("span");
+        const num = document.createElement("a");
         num.className = "card-number";
+        num.href = href;
         num.textContent = label;
         footer.appendChild(num);
 
@@ -380,7 +543,7 @@
         return svg;
       }
 
-      function buildSheet(cards, isBack) {
+      function buildSheet(cards, cardHref, isBack) {
         const sheet = document.createElement("section");
         sheet.className = "sheet";
 
@@ -393,7 +556,7 @@
             const sourceCol = isBack ? 3 - col : col;
             const card = cards[row * 4 + sourceCol];
             const cells = isBack ? card.back : card.front;
-            grid.appendChild(createCardElement(card.label, cells));
+            grid.appendChild(createCardElement(card.label, cardHref, cells));
           }
         }
 
@@ -402,18 +565,120 @@
         return sheet;
       }
 
-      const baseHex = resolveBaseHex();
-      document.title = "Codenames Duet Key Cards " + baseHex.match(/.{2}/g).join(" ");
+      const sheetsRoot = document.getElementById("sheets");
+      const colorInput = document.getElementById("color-input");
+      const seedInput = document.getElementById("seed-input");
+      const presetButtons = Array.from(document.querySelectorAll(".color-preset"));
 
-      const cards = [];
-      for (let i = 0; i < 16; i++) {
-        cards.push(generateCard(baseHex, i));
+      const initialParams = new URLSearchParams(window.location.search);
+      let pinnedSeed = parseSeedInput(initialParams.get("number"));
+      let currentBaseHex = pinnedSeed || randomBaseHex();
+      let currentColorHex = parseHexColor(initialParams.get("color")) || DEFAULT_COLOR;
+
+      function updateCardLinks() {
+        const href = buildParamSearch(currentBaseHex, currentColorHex);
+        const links = sheetsRoot.querySelectorAll(".card-number");
+        for (const link of links) {
+          link.href = href;
+        }
       }
 
-      const frag = document.createDocumentFragment();
-      frag.appendChild(buildSheet(cards, false));
-      frag.appendChild(buildSheet(cards, true));
-      document.body.appendChild(frag);
+      function syncHistory() {
+        if (!window.history || typeof window.history.replaceState !== "function") return;
+        const search = buildParamSearch(pinnedSeed, currentColorHex);
+        const nextUrl = window.location.pathname + search + window.location.hash;
+        try {
+          window.history.replaceState(null, "", nextUrl);
+        } catch (_) {
+          // Ignore replaceState restrictions on opaque origins
+        }
+      }
+
+      function applyColor(colorHex, options) {
+        const opts = options || {};
+        currentColorHex = colorHex;
+        document.documentElement.style.setProperty("--agent-color", colorHex);
+
+        if (!opts.skipInputWrite && colorInput) {
+          colorInput.value = colorHex;
+        }
+        if (colorInput) {
+          colorInput.classList.remove("is-invalid");
+        }
+        for (const btn of presetButtons) {
+          const isMatch = btn.dataset.color.toUpperCase() === colorHex;
+          btn.classList.toggle("is-active", isMatch);
+          btn.setAttribute("aria-pressed", isMatch ? "true" : "false");
+        }
+
+        updateCardLinks();
+        if (opts.updateUrl) {
+          syncHistory();
+        }
+      }
+
+      function renderSheets(baseHex) {
+        currentBaseHex = baseHex;
+        document.title = "Codenames Duet Key Cards " + baseHex.match(/.{2}/g).join(" ");
+
+        const cards = [];
+        for (let i = 0; i < 16; i++) {
+          cards.push(generateCard(baseHex, i));
+        }
+
+        const cardHref = buildParamSearch(baseHex, currentColorHex);
+        const frag = document.createDocumentFragment();
+        frag.appendChild(buildSheet(cards, cardHref, false));
+        frag.appendChild(buildSheet(cards, cardHref, true));
+        sheetsRoot.textContent = "";
+        sheetsRoot.appendChild(frag);
+      }
+
+      if (seedInput && pinnedSeed) {
+        seedInput.value = pinnedSeed;
+      }
+
+      applyColor(currentColorHex, { updateUrl: false });
+      renderSheets(currentBaseHex);
+
+      for (const btn of presetButtons) {
+        btn.addEventListener("click", () => {
+          applyColor(btn.dataset.color.toUpperCase(), { updateUrl: true });
+        });
+      }
+
+      if (colorInput) {
+        colorInput.addEventListener("input", () => {
+          const parsed = parseHexColor(colorInput.value);
+          if (parsed) {
+            applyColor(parsed, { skipInputWrite: true, updateUrl: true });
+          } else {
+            colorInput.classList.add("is-invalid");
+          }
+        });
+      }
+
+      if (seedInput) {
+        seedInput.addEventListener("input", () => {
+          const raw = seedInput.value.trim();
+          if (raw === "") {
+            seedInput.classList.remove("is-invalid");
+            pinnedSeed = null;
+            renderSheets(randomBaseHex());
+            syncHistory();
+            return;
+          }
+          const parsed = parseSeedInput(raw);
+          if (parsed) {
+            seedInput.classList.remove("is-invalid");
+            pinnedSeed = parsed;
+            renderSheets(parsed);
+            syncHistory();
+          } else {
+            seedInput.classList.add("is-invalid");
+          }
+        });
+      }
     })();
   </script>
 </body>
